@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Al Andalus Space Rocket</title>
+    <!-- Load Tailwind CSS for essential styling and responsiveness --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Tone.js library for exciting sound effects --><script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    <style>
+        /* Using a standard sans-serif font */
+        body {
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+            background-color: #0d0e1b; /* Dark space background */
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        /* Custom game styles */
+        .game-container {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(18, 20, 48, 0.9); /* Dark transparent layer */
+            border: 3px solid #667eea; /* Luminous purple frame */
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.7);
+            border-radius: 20px;
+            padding: 20px;
+        }
+
+        .rocket {
+            font-size: 4rem;
+            animation: thrust 1s infinite alternate; /* Rocket back and forth movement */
+            display: inline-block;
+        }
+
+        @keyframes thrust {
+            from { transform: translateY(0); }
+            to { transform: translateY(-5px); }
+        }
+
+        .asteroid {
+            background-color: #3b82f6;
+            transition: transform 0.2s ease-out, background-color 0.2s ease-out;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.5);
+            border: 2px solid #93c5fd;
+        }
+
+        .asteroid:hover {
+            transform: scale(1.05);
+            background-color: #2563eb;
+        }
+
+        .correct-answer {
+            background-color: #10b981 !important; /* Green for win */
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .wrong-answer {
+            background-color: #ef4444 !important; /* Red for error */
+            transform: scale(0.95) rotate(-5deg);
+        }
+
+        /* Main button styles */
+        .main-button {
+            background-color: #f59e0b; /* Exciting golden color */
+            transition: all 0.2s;
+            box-shadow: 0 5px #d97706;
+        }
+
+        .main-button:hover {
+            background-color: #fbbf24;
+            transform: translateY(-2px);
+            box-shadow: 0 7px #d97706;
+        }
+
+        .main-button:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px #d97706;
+        }
+
+        /* Custom message box style (alternative to alert) */
+        #messageBox {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            background-color: #1f2937;
+            border: 3px solid #6366f1;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.8);
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+<body class="selection:bg-indigo-300 selection:text-indigo-900">
+
+    <div id="messageBox" class="flex flex-col items-center">
+        <div id="messageText" class="text-xl font-bold mb-4"></div>
+        <button onclick="hideMessage()" class="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">Okay</button>
+    </div>
+
+    <div id="gameContainer" class="game-container">
+        <!-- Title Container (Now without the logo) -->
+        <div class="flex flex-col items-center mb-4">
+            
+            <h1 class="text-4xl font-extrabold text-center text-yellow-300">Al Andalus Space Rocket 🚀</h1>
+        </div>
+        
+        <p class="text-sm text-center text-gray-400 mb-4">Prepared by: Yousef Hamamm 		| Supervised by: MR MAMDOUH</p>
+
+        <!-- Main Display Area -->
+        <div id="gameArea" class="flex flex-col items-center justify-center p-4 bg-gray-800 rounded-xl min-h-[350px]">
+            <!-- Start Screen -->
+            <div id="startScreen" class="text-center p-4">
+                <p class="text-5xl mb-4 rocket">🛰️</p>
+                <h2 class="text-2xl mb-4 font-bold text-indigo-300">Diverse Division Challenge: Al Andalus Launch!</h2>
+                <p class="text-lg mb-6">Are you ready to pilot the Al Andalus School rocket? Prove your division skills!</p>
+                <button id="startButton" class="main-button text-white font-bold py-3 px-8 rounded-xl text-xl">
+                    Start Challenge!
+                </button>
+                <p class="text-xs mt-4 text-gray-400">You will play 10 consecutive rounds.</p>
+            </div>
+
+            <!-- Game Screen (hidden initially) -->
+            <div id="gameScreen" class="hidden w-full text-center">
+                <div id="questionDisplay" class="text-3xl font-bold mb-6 text-cyan-300"></div>
+
+                <!-- Rocket -->
+                <div class="mb-8">
+                    <span class="rocket">🚀</span>
+                </div>
+
+                <!-- Answer Options (Asteroids) -->
+                <div id="answerOptions" class="grid grid-cols-3 gap-4">
+                    <!-- Buttons will be added here by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Bar (Score and Round) -->
+        <div id="infoBar" class="flex justify-between items-center mt-4 text-lg font-semibold border-t border-gray-700 pt-3">
+            <div id="score" class="text-green-400">Score: 0</div>
+            <div id="round" class="text-pink-400">Round: 1/10</div>
+        </div>
+
+        <!-- End Result Area -->
+        <div id="endScreen" class="hidden text-center p-4">
+            <h2 id="finalMessage" class="text-3xl font-bold mb-4 text-yellow-300"></h2>
+            <p id="finalScore" class="text-2xl mb-6"></p>
+            <button id="restartButton" class="main-button text-white font-bold py-3 px-8 rounded-xl text-xl">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Global game variables
+        let score = 0;
+        let currentRound = 1;
+        const maxRounds = 10;
+        let correctAnswer;
+
+        // Essential DOM elements
+        const startScreen = document.getElementById('startScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const endScreen = document.getElementById('endScreen');
+        const questionDisplay = document.getElementById('questionDisplay');
+        const answerOptions = document.getElementById('answerOptions');
+        const scoreDisplay = document.getElementById('score');
+        const roundDisplay = document.getElementById('round');
+        const messageBox = document.getElementById('messageBox');
+        const messageText = document.getElementById('messageText');
+
+        // ===============================================
+        // 🔊 Sound Effects Setup (Tone.js)
+        // ===============================================
+
+        // 1. Correct Answer Sound (bright/victorious glow)
+        const correctSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.05,
+            octaves: 3,
+            envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.5 }
+        }).toDestination();
+
+        // 2. Wrong Answer Sound (mild warning/descent)
+        const wrongSynth = new Tone.PolySynth(Tone.DuoSynth).toDestination();
+
+        // 3. Launch/Rocket Sound (Bass Rumble)
+        const launchSynth = new Tone.MonoSynth({
+            oscillator: { type: "square" },
+            envelope: { attack: 0.1, decay: 0.5, sustain: 0.2, release: 0.4 },
+            filterEnvelope: { attack: 0.001, decay: 0.5, sustain: 0.5, release: 0.8, baseFrequency: 200, octaves: 4 }
+        }).toDestination();
+
+
+        /** Plays the correct answer sound */
+        function playCorrectSound() {
+            correctSynth.triggerAttackRelease("C5", "8n");
+            correctSynth.triggerAttackRelease("E5", "8n", "+0.05");
+            correctSynth.triggerAttackRelease("G5", "8n", "+0.1");
+        }
+
+        /** Plays the wrong answer sound */
+        function playWrongSound() {
+            wrongSynth.triggerAttackRelease(["C3", "B2"], "8n");
+        }
+
+        /** Plays the launch sound */
+        function playLaunchSound() {
+            launchSynth.triggerAttackRelease("C1", "1s");
+        }
+
+        // ===============================================
+        // ⚙️ Main Game Functions
+        // ===============================================
+
+        /** Shows a custom message (alternative to alert()) */
+        function showAlert(message) {
+            messageText.textContent = message;
+            messageBox.style.display = 'flex';
+        }
+
+        /** Hides the message box */
+        function hideMessage() {
+            messageBox.style.display = 'none';
+        }
+
+        /**
+         * Generates a new division problem (whole number result, no remainder).
+         * Divisor is chosen randomly from {2, 3, 4, 5, 10} for variety.
+         * Dividend does not exceed 100.
+         * @returns {{dividend: number, divisor: number, answer: number}} Problem data
+         */
+        function generateDivisionProblem() {
+            const divisors = [2, 3, 4, 5, 10];
+            // Randomly choose the divisor
+            const divisor = divisors[Math.floor(Math.random() * divisors.length)];
+            
+            // Set the quotient range between 3 and 12
+            let quotient = Math.floor(Math.random() * 10) + 3; // (3 to 12)
+            
+            // Calculate the dividend
+            let dividend = divisor * quotient;
+
+            // Ensure the dividend is within a reasonable range (10 to 100)
+            while (dividend > 100 || dividend < 10) {
+                // Regenerate the quotient if the number is out of range
+                quotient = Math.floor(Math.random() * 10) + 3;
+                dividend = divisor * quotient;
+            }
+
+            return { dividend: dividend, divisor: divisor, answer: quotient };
+        }
+
+        /** Starts the game and sets up the first round */
+        function startGame() {
+            // Tone.js must start with a user interaction
+            Tone.start(); 
+            playLaunchSound();
+            score = 0;
+            currentRound = 1;
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            updateScoreAndRound();
+            generateQuestion();
+        }
+
+        /** Ends the game and displays results */
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+
+            const finalMessageEl = document.getElementById('finalMessage');
+            const finalScoreEl = document.getElementById('finalScore');
+
+            let message = "";
+            let color = "";
+
+            if (score === maxRounds) {
+                message = "Amazing! You are the Division Champion, the rocket arrived safely!";
+                color = "text-green-400";
+            } else if (score >= maxRounds * 0.7) {
+                message = "Excellent performance! You almost achieved a perfect score, great progress!";
+                color = "text-yellow-400";
+            } else {
+                message = "Good start! Practice more and you will reach the summit on your next journey.";
+                color = "text-red-400";
+            }
+
+            finalMessageEl.textContent = message;
+            finalMessageEl.className = `text-3xl font-bold mb-4 ${color}`;
+            finalScoreEl.textContent = `Final Score: ${score} out of ${maxRounds}`;
+        }
+
+        /** Generates a new question (General Division) */
+        function generateQuestion() {
+            // Clear old options
+            answerOptions.innerHTML = '';
+            
+            // Generate the division problem
+            const problem = generateDivisionProblem();
+            
+            const dividend = problem.dividend; // The number being divided
+            const divisor = problem.divisor;   // The number dividing
+            correctAnswer = problem.answer;    // The quotient
+
+            // Question text
+            questionDisplay.innerHTML = `What is the result of dividing (${dividend}) by (${divisor})?`;
+
+            let options = [correctAnswer];
+
+            // Generate wrong options around the correct answer
+            while (options.length < 3) {
+                let newOption;
+                
+                // Generate a close wrong option (+1 or -1)
+                if (options.length === 1) {
+                    newOption = correctAnswer + (Math.random() < 0.5 ? 1 : -1);
+                } else {
+                    // Generate a further wrong option (+2 or -2 or random difference)
+                    newOption = correctAnswer + (Math.random() < 0.5 ? 2 : -2);
+                }
+
+                // Ensure the option is unique and greater than 1
+                if (newOption > 1 && !options.includes(newOption)) {
+                    options.push(newOption);
+                }
+            }
+
+            // Randomly shuffle the options
+            options.sort(() => Math.random() - 0.5);
+
+            // Display the options (Asteroids)
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('asteroid', 'text-2xl', 'font-bold', 'p-4', 'rounded-xl');
+                button.setAttribute('data-answer', option);
+                button.addEventListener('click', () => checkAnswer(option, button));
+                answerOptions.appendChild(button);
+            });
+        }
+
+        /** Updates the displayed score and round */
+        function updateScoreAndRound() {
+            scoreDisplay.textContent = `Score: ${score}`;
+            roundDisplay.textContent = `Round: ${currentRound}/${maxRounds}`;
+        }
+
+        /** Checks the player's answer */
+        function checkAnswer(selectedAnswer, button) {
+            // Disable all buttons to prevent multiple clicks
+            document.querySelectorAll('.asteroid').forEach(btn => btn.disabled = true);
+
+            const isCorrect = (selectedAnswer == correctAnswer);
+
+            if (isCorrect) {
+                // Correct Answer
+                playCorrectSound();
+                button.classList.add('correct-answer');
+                score++;
+                showAlert("Correct Answer! The rocket accelerates at light speed!");
+            } else {
+                // Wrong Answer
+                playWrongSound();
+                button.classList.add('wrong-answer');
+                // Highlight the correct answer
+                document.querySelector(`[data-answer="${correctAnswer}"]`).classList.add('border-4', 'border-yellow-400');
+                showAlert("Error! Review and try again, you are close to the right answer.");
+            }
+
+            // Move to the next round after a short delay
+            setTimeout(() => {
+                currentRound++;
+                if (currentRound <= maxRounds) {
+                    generateQuestion();
+                    updateScoreAndRound();
+                    // Re-enable buttons
+                    document.querySelectorAll('.asteroid').forEach(btn => btn.disabled = false);
+                } else {
+                    endGame();
+                }
+            }, 1500); // 1.5 seconds delay to show result
+        }
+
+        // ===============================================
+        // 🚀 Event Setup
+        // ===============================================
+
+        document.getElementById('startButton').addEventListener('click', startGame);
+        document.getElementById('restartButton').addEventListener('click', startGame);
+
+    </script>
+</body>
+</html>
